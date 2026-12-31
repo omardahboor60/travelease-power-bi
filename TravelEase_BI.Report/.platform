@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "TravelEase_BI"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "a27b1cd2-9091-4326-a833-5a67a86ee908"
+  }
+}

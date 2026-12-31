@@ -1,0 +1,110 @@
+/// All DAX measures.
+table KPIs
+	lineageTag: 77377040-884f-59bd-a092-35dac78f2777
+
+	/// Revenue after discount from completed bookings. Cancelled and refunded bookings are excluded.
+	measure 'Total Sales' = CALCULATE ( SUM ( BookingDetails[LineTotal] ), KEEPFILTERS ( Bookings[Status] = "Completed" ) )
+		formatString: #,0
+		lineageTag: a58ae31b-0cbd-542b-afb6-09a114243c7e
+
+	/// Distinct completed bookings.
+	measure 'Total Orders' = CALCULATE ( DISTINCTCOUNT ( BookingDetails[BookingID] ), KEEPFILTERS ( Bookings[Status] = "Completed" ) )
+		formatString: #,0
+		lineageTag: e7c40fca-b295-5dd8-af75-81fc39683320
+
+	/// Nights or persons sold in completed bookings.
+	measure 'Total Quantity Sold' = CALCULATE ( SUM ( BookingDetails[Quantity] ), KEEPFILTERS ( Bookings[Status] = "Completed" ) )
+		formatString: #,0
+		lineageTag: 05167f0a-dd09-58b5-86f2-b11937e9cdf7
+
+	/// Total Sales divided by Total Orders (AOV).
+	measure 'Average Booking Value' = DIVIDE ( [Total Sales], [Total Orders] )
+		formatString: #,0.00
+		lineageTag: 3aba440e-333d-53a3-8dcb-1ff9dfdfd768
+
+	/// Amount paid to suppliers for completed bookings.
+	measure 'Total Cost' = CALCULATE ( SUMX ( BookingDetails, BookingDetails[Quantity] * RELATED ( Products[UnitCost] ) ), KEEPFILTERS ( Bookings[Status] = "Completed" ) )
+		formatString: #,0
+		lineageTag: 897f0225-c2da-5ad0-a4a2-11420897e559
+
+	/// Total Sales minus Total Cost. This is the TravelEase commission (Booking Revenue in Stage 1).
+	measure 'Gross Profit' = [Total Sales] - [Total Cost]
+		formatString: #,0
+		lineageTag: 067e5af4-bd0c-568d-be0e-4e3eea695636
+
+	/// Gross Profit divided by Total Sales.
+	measure 'Profit Margin %' = DIVIDE ( [Gross Profit], [Total Sales] )
+		formatString: 0.0%
+		lineageTag: 74dc7d35-d08e-5ab9-b857-c4e84b73f297
+
+	/// Distinct bookings with any status.
+	measure 'All Bookings' = DISTINCTCOUNT ( BookingDetails[BookingID] )
+		formatString: #,0
+		lineageTag: f3dcd7ad-34f5-5afe-aff8-863f1fcf7528
+
+	/// Distinct cancelled bookings.
+	measure 'Cancelled Bookings' = CALCULATE ( [All Bookings], KEEPFILTERS ( Bookings[Status] = "Cancelled" ) )
+		formatString: #,0
+		lineageTag: 75f2bdfb-f175-5d06-b812-d049d7f56c5d
+
+	/// Cancelled bookings divided by all bookings.
+	measure 'Cancellation Rate' = DIVIDE ( [Cancelled Bookings], [All Bookings] )
+		formatString: 0.0%
+		lineageTag: dec93526-f6d6-5198-8e4e-f83f0ea66be6
+
+	/// Mean 1-5 score of reviewed bookings. The BookingDetails filter lets products filter bookings.
+	measure 'Average Review Score' = CALCULATE ( AVERAGE ( Bookings[ReviewScore] ), BookingDetails )
+		formatString: 0.00
+		lineageTag: e7722816-df1a-50f8-82dc-3df1c1f87bf6
+
+	/// Completed units by travel date divided by units allotted by suppliers in the period.
+	measure 'Booking Rate' =
+			VAR BookedUnits =
+			    CALCULATE (
+			        [Total Quantity Sold],
+			        USERELATIONSHIP ( Bookings[TravelDate], 'Date'[Date] ),
+			        KEEPFILTERS ( NOT ISBLANK ( Bookings[TravelDate] ) && Bookings[TravelDate] <= DATE ( 2025, 12, 31 ) )
+			    )
+			VAR AvailableUnits = SUM ( Products[DailyAllotment] ) * COUNTROWS ( 'Date' )
+			RETURN DIVIDE ( BookedUnits, AvailableUnits )
+		formatString: 0.0%
+		lineageTag: 44684598-6332-5784-85a4-a2c476c44f7c
+
+	/// Completed bookings in the same period one year earlier.
+	measure 'Orders Last Year' = CALCULATE ( [Total Orders], SAMEPERIODLASTYEAR ( 'Date'[Date] ) )
+		formatString: #,0
+		lineageTag: 92c662e3-503b-590d-84a3-d23170a28c14
+
+	/// Change in completed bookings compared with the same period last year. Read it for one period at a time.
+	measure 'Orders Growth %' = IF ( NOT ISBLANK ( [Orders Last Year] ) && HASONEVALUE ( 'Date'[Year] ), DIVIDE ( [Total Orders] - [Orders Last Year], [Orders Last Year] ) )
+		formatString: +0.0%;-0.0%;0.0%
+		lineageTag: e275aa10-6cad-5f25-ad58-33d2c27abb70
+
+	/// Share of sales among the selected products.
+	measure 'Sales Share %' = DIVIDE ( [Total Sales], CALCULATE ( [Total Sales], ALLSELECTED ( Products ) ) )
+		formatString: 0.0%
+		lineageTag: 8bbc4884-60bf-5b3c-95a5-a233ad4a017e
+
+	/// Product name shown on the drill-through page.
+	measure 'Selected Product' = SELECTEDVALUE ( Products[ProductName], "All products" )
+		lineageTag: 4788e47a-5e41-5fcd-9f81-83252d332013
+
+	column Note
+		dataType: string
+		isHidden
+		lineageTag: 8ae2e55e-3241-5419-9f74-4e682ad509da
+		summarizeBy: none
+		sourceColumn: Note
+
+		annotation SummarizationSetBy = User
+
+	partition KPIs = m
+		mode: import
+		source =
+				let
+				    Source = #table(type table [Note = text], {{"Measures only"}})
+				in
+				    Source
+
+	annotation PBI_ResultType = Table
+

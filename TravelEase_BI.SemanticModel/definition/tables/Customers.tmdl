@@ -1,0 +1,69 @@
+/// One row per fictional customer. No personal data.
+table Customers
+	lineageTag: 625835a8-79f3-562c-a915-ae0ba5b740a3
+
+	column CustomerID
+		dataType: string
+		isKey
+		lineageTag: 20ea49e6-1623-5f17-a4ba-ede9b07b33bf
+		summarizeBy: none
+		sourceColumn: CustomerID
+
+		annotation SummarizationSetBy = User
+
+	column Gender
+		dataType: string
+		lineageTag: e66b442c-0494-5a71-a495-81d6fb696198
+		summarizeBy: none
+		sourceColumn: Gender
+
+		annotation SummarizationSetBy = User
+
+	column AgeGroup
+		dataType: string
+		lineageTag: 6720207e-ba41-5756-884b-ca631951de8d
+		summarizeBy: none
+		sourceColumn: AgeGroup
+
+		annotation SummarizationSetBy = User
+
+	column City
+		dataType: string
+		lineageTag: f96e28e8-3c21-52c0-bb5a-1c1d7fe185ba
+		summarizeBy: none
+		sourceColumn: City
+
+		annotation SummarizationSetBy = User
+
+	column Country
+		dataType: string
+		lineageTag: d4a3de99-6cf5-5ac2-bcb5-fcb0e7618735
+		summarizeBy: none
+		sourceColumn: Country
+
+		annotation SummarizationSetBy = User
+
+	column Segment
+		dataType: string
+		lineageTag: af4abdb8-6c38-5d65-bfd8-4125169a2e12
+		summarizeBy: none
+		sourceColumn: Segment
+
+		annotation SummarizationSetBy = User
+
+	partition Customers = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(File.Contents(SourceFile), null, true),
+				    Sheet = Source{[Item="Customers",Kind="Sheet"]}[Data],
+				    #"Promoted Headers" = Table.PromoteHeaders(Sheet, [PromoteAllScalars=true]),
+				    #"Changed Types" = Table.TransformColumnTypes(#"Promoted Headers", {{"CustomerID", type text}, {"Gender", type text}, {"AgeGroup", type text}, {"City", type text}, {"Country", type text}, {"Segment", type text}}),
+				    #"Removed Duplicate Customers" = Table.Distinct(#"Changed Types", {"CustomerID"}),
+				    #"Standardized City" = Table.TransformColumns(#"Removed Duplicate Customers", {{"City", each if _ = null then null else Text.Proper(Text.Trim(_)), type text}}),
+				    #"Replaced Missing City" = Table.ReplaceValue(#"Standardized City", null, "Unknown", Replacer.ReplaceValue, {"City"})
+				in
+				    #"Replaced Missing City"
+
+	annotation PBI_ResultType = Table
+

@@ -1,0 +1,89 @@
+/// One row per product inside a booking (fact table).
+table BookingDetails
+	lineageTag: c1e820c0-cb88-5f54-91e2-f241dd59ce72
+
+	column DetailID
+		dataType: string
+		isKey
+		lineageTag: 2e30ca1c-344f-5239-8906-ddb4dd3996fc
+		summarizeBy: none
+		sourceColumn: DetailID
+
+		annotation SummarizationSetBy = User
+
+	column BookingID
+		dataType: string
+		isHidden
+		lineageTag: 9a8fd034-3757-54aa-9f69-46deeda624fb
+		summarizeBy: none
+		sourceColumn: BookingID
+
+		annotation SummarizationSetBy = User
+
+	column ProductID
+		dataType: string
+		isHidden
+		lineageTag: 0ecbcb31-1db6-5421-aaea-32bc7fa01ea7
+		summarizeBy: none
+		sourceColumn: ProductID
+
+		annotation SummarizationSetBy = User
+
+	column Quantity
+		dataType: int64
+		formatString: 0
+		lineageTag: 7801efaa-8edc-5fa7-858b-a7e52502b2fe
+		summarizeBy: none
+		sourceColumn: Quantity
+
+		annotation SummarizationSetBy = User
+
+	column UnitPrice
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 54b274f5-92f5-55ed-aa70-a815d752ab05
+		summarizeBy: none
+		sourceColumn: UnitPrice
+
+		annotation SummarizationSetBy = User
+
+	column Discount
+		dataType: double
+		formatString: 0%
+		lineageTag: 9ba74ebd-6fec-52c5-9c55-fb1cc4bd096b
+		summarizeBy: none
+		sourceColumn: Discount
+
+		annotation SummarizationSetBy = User
+
+	column LineTotal
+		dataType: double
+		formatString: #,0.00
+		lineageTag: f94945c2-9a11-5156-a38d-ec776a6086f3
+		summarizeBy: none
+		sourceColumn: LineTotal
+
+		annotation SummarizationSetBy = User
+
+	partition BookingDetails = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(File.Contents(SourceFile), null, true),
+				    Sheet = Source{[Item="BookingDetails",Kind="Sheet"]}[Data],
+				    #"Promoted Headers" = Table.PromoteHeaders(Sheet, [PromoteAllScalars=true]),
+				    #"Changed Types" = Table.TransformColumnTypes(#"Promoted Headers", {{"DetailID", type text}, {"BookingID", type text}, {"ProductID", type text}, {"Quantity", Int64.Type}, {"UnitPrice", type number}, {"Discount", type number}}),
+				    #"Removed Duplicate Lines" = Table.Distinct(#"Changed Types", {"DetailID"}),
+				    #"Removed Invalid Quantities" = Table.SelectRows(#"Removed Duplicate Lines", each [Quantity] > 0),
+				    #"Corrected Discount Scale" = Table.TransformColumns(#"Removed Invalid Quantities", {{"Discount", each if _ > 1 then _ / 100 else _, type number}}),
+				    #"Merged Products" = Table.NestedJoin(#"Corrected Discount Scale", {"ProductID"}, Products, {"ProductID"}, "Product", JoinKind.LeftOuter),
+				    #"Expanded List Price" = Table.ExpandTableColumn(#"Merged Products", "Product", {"UnitPrice"}, {"ListPrice"}),
+				    #"Filled Missing Price" = Table.ReplaceValue(#"Expanded List Price", null, each [ListPrice], Replacer.ReplaceValue, {"UnitPrice"}),
+				    #"Removed List Price" = Table.RemoveColumns(#"Filled Missing Price", {"ListPrice"}),
+				    #"Restored Price Type" = Table.TransformColumnTypes(#"Removed List Price", {{"UnitPrice", type number}}),
+				    #"Added LineTotal" = Table.AddColumn(#"Restored Price Type", "LineTotal", each [Quantity] * [UnitPrice] * (1 - [Discount]), type number)
+				in
+				    #"Added LineTotal"
+
+	annotation PBI_ResultType = Table
+

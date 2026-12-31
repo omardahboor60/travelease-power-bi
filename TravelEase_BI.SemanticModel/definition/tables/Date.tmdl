@@ -1,0 +1,99 @@
+/// Calendar table for 2024 and 2025, marked as a date table.
+table Date
+	lineageTag: 7e162986-e01b-5542-8aeb-98d3325d6664
+	dataCategory: Time
+
+	column Date
+		dataType: dateTime
+		isKey
+		formatString: yyyy-mm-dd
+		lineageTag: ca42a2d6-65d8-514b-ac50-c22cbda6f697
+		summarizeBy: none
+		sourceColumn: Date
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Year
+		dataType: int64
+		formatString: 0
+		lineageTag: fc145210-bdc7-5d37-836d-c92f1bda5d2c
+		summarizeBy: none
+		sourceColumn: Year
+
+		annotation SummarizationSetBy = User
+
+	column MonthNumber
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 0a53807e-bd81-59f6-ad08-5ddd07c22b67
+		summarizeBy: none
+		sourceColumn: MonthNumber
+
+		annotation SummarizationSetBy = User
+
+	column Month
+		dataType: string
+		lineageTag: 772b04c1-a38d-5213-a4bb-87e5ef70b852
+		summarizeBy: none
+		sourceColumn: Month
+		sortByColumn: MonthNumber
+
+		annotation SummarizationSetBy = User
+
+	column YearMonth
+		dataType: string
+		lineageTag: d51a96c4-d3fe-5058-8e1d-1c833139b0f6
+		summarizeBy: none
+		sourceColumn: YearMonth
+		sortByColumn: YearMonthSort
+
+		annotation SummarizationSetBy = User
+
+	column YearMonthSort
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 6f252eb8-ffe1-56fd-8d33-97d36b617bd2
+		summarizeBy: none
+		sourceColumn: YearMonthSort
+
+		annotation SummarizationSetBy = User
+
+	column HalfYear
+		dataType: string
+		lineageTag: 5ccd4f33-6ed0-5eaa-a800-8987810ccb17
+		summarizeBy: none
+		sourceColumn: HalfYear
+
+		annotation SummarizationSetBy = User
+
+	column Quarter
+		dataType: string
+		lineageTag: e66099bc-0482-5eba-b905-74cddcb09423
+		summarizeBy: none
+		sourceColumn: Quarter
+
+		annotation SummarizationSetBy = User
+
+	partition Date = m
+		mode: import
+		source =
+				let
+				    Source = List.Dates(#date(2024, 1, 1), 731, #duration(1, 0, 0, 0)),
+				    #"To Table" = Table.FromList(Source, Splitter.SplitByNothing(), {"Date"}),
+				    #"Changed Types" = Table.TransformColumnTypes(#"To Table", {{"Date", type date}}),
+				    #"Added Year" = Table.AddColumn(#"Changed Types", "Year", each Date.Year([Date]), Int64.Type),
+				    #"Added MonthNumber" = Table.AddColumn(#"Added Year", "MonthNumber", each Date.Month([Date]), Int64.Type),
+				    #"Added Month" = Table.AddColumn(#"Added MonthNumber", "Month", each Date.ToText([Date], "MMM", "en-US"), type text),
+				    #"Added YearMonth" = Table.AddColumn(#"Added Month", "YearMonth", each Date.ToText([Date], "MMM yyyy", "en-US"), type text),
+				    #"Added YearMonthSort" = Table.AddColumn(#"Added YearMonth", "YearMonthSort", each Date.Year([Date]) * 100 + Date.Month([Date]), Int64.Type),
+				    #"Added HalfYear" = Table.AddColumn(#"Added YearMonthSort", "HalfYear", each Text.From(Date.Year([Date])) & (if Date.Month([Date]) <= 6 then " H1" else " H2"), type text),
+				    #"Added Quarter" = Table.AddColumn(#"Added HalfYear", "Quarter", each "Q" & Text.From(Date.QuarterOfYear([Date])), type text)
+				in
+				    #"Added Quarter"
+
+	annotation PBI_ResultType = Table
+

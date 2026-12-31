@@ -1,0 +1,21 @@
+relationship 26dd6d43-2827-5f78-af99-9b56875935d6
+	fromColumn: Bookings.CustomerID
+	toColumn: Customers.CustomerID
+
+relationship 81823c37-ac0d-5fd7-9e09-b432a087fe4e
+	fromColumn: Bookings.BookingDate
+	toColumn: Date.Date
+
+relationship 65bd4c46-6380-5ba4-8a54-767b77236430
+	isActive: false
+	fromColumn: Bookings.TravelDate
+	toColumn: Date.Date
+
+relationship 9de70e3b-e5d5-519f-82a7-1cd4753c46f0
+	fromColumn: BookingDetails.BookingID
+	toColumn: Bookings.BookingID
+
+relationship 489d466f-b3d6-5cfb-a524-fc080b6effac
+	fromColumn: BookingDetails.ProductID
+	toColumn: Products.ProductID
+

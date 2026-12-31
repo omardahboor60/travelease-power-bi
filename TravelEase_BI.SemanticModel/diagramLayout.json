@@ -1,0 +1,100 @@
+{
+  "version": "1.1.0",
+  "diagrams": [
+    {
+      "ordinal": 0,
+      "scrollPosition": {
+        "x": 0,
+        "y": 0
+      },
+      "nodes": [
+        {
+          "location": {
+            "x": 855.87889539367393,
+            "y": 328.03870852789288
+          },
+          "nodeIndex": "KPIs",
+          "nodeLineageTag": "77377040-884f-59bd-a092-35dac78f2777",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 334.81445732175587,
+            "y": -35.153982159499378
+          },
+          "nodeIndex": "BookingDetails",
+          "nodeLineageTag": "c1e820c0-cb88-5f54-91e2-f241dd59ce72",
+          "size": {
+            "height": 248,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 499.09597007454988,
+            "y": 277.18232188581248
+          },
+          "nodeIndex": "Bookings",
+          "nodeLineageTag": "0a3f0e5d-556a-5f50-a666-9dd29522d895",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 50,
+            "y": 45.695663763976881
+          },
+          "nodeIndex": "Customers",
+          "nodeLineageTag": "625835a8-79f3-562c-a915-ae0ba5b740a3",
+          "size": {
+            "height": 224,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 261.20021709191826,
+            "y": 634.07741705578576
+          },
+          "nodeIndex": "Date",
+          "nodeLineageTag": "7e162986-e01b-5542-8aeb-98d3325d6664",
+          "size": {
+            "height": 272,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 621.87889539367393,
+            "y": -50
+          },
+          "nodeIndex": "Products",
+          "nodeLineageTag": "1d323e3f-8ea2-5da3-8a36-1d1904d240f6",
+          "size": {
+            "height": 272,
+            "width": 234
+          },
+          "zIndex": 0
+        }
+      ],
+      "name": "All tables",
+      "zoomValue": 100,
+      "pinKeyFieldsToTop": false,
+      "showExtraHeaderInfo": false,
+      "hideKeyFieldsWhenCollapsed": false,
+      "tablesLocked": false
+    }
+  ],
+  "selectedDiagram": "All tables",
+  "defaultDiagram": "All tables"
+}

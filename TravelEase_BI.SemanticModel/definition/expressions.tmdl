@@ -1,0 +1,6 @@
+/// Full path of the Excel file. Change it here if the project folder moves.
+expression SourceFile = "C:\Users\USER\Desktop\power-bi-project\data\TravelEase_Simulated_Data.xlsx" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 54f8447e-cd3a-5866-a1a2-197f0ebcacbb
+
+	annotation PBI_ResultType = Text
+

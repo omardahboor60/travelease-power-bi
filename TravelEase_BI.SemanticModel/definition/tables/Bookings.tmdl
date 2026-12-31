@@ -1,0 +1,135 @@
+/// One row per booking (order).
+table Bookings
+	lineageTag: 0a3f0e5d-556a-5f50-a666-9dd29522d895
+
+	column BookingID
+		dataType: string
+		isKey
+		lineageTag: cde9d8cf-0ffb-503c-b318-3663daa5f646
+		summarizeBy: none
+		sourceColumn: BookingID
+
+		annotation SummarizationSetBy = User
+
+	column BookingDate
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 7d90b023-e0d2-59aa-a7d5-f7aefb654721
+		summarizeBy: none
+		sourceColumn: BookingDate
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column TravelDate
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 49c8a3bc-9288-5c14-b138-4e82261c2e32
+		summarizeBy: none
+		sourceColumn: TravelDate
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column CustomerID
+		dataType: string
+		isHidden
+		lineageTag: 628200a6-b3c7-5c91-8690-aaf757c1de0b
+		summarizeBy: none
+		sourceColumn: CustomerID
+
+		annotation SummarizationSetBy = User
+
+	column Status
+		dataType: string
+		lineageTag: 3182550e-cfc1-515c-95b9-4f5c631d523b
+		summarizeBy: none
+		sourceColumn: Status
+
+		annotation SummarizationSetBy = User
+
+	column PaymentMethod
+		dataType: string
+		lineageTag: 9b44f686-29d9-5eac-a907-d049102b415f
+		summarizeBy: none
+		sourceColumn: PaymentMethod
+
+		annotation SummarizationSetBy = User
+
+	column SalesChannel
+		dataType: string
+		lineageTag: b5645ada-6314-5db6-85da-7eb7fe7f956a
+		summarizeBy: none
+		sourceColumn: SalesChannel
+
+		annotation SummarizationSetBy = User
+
+	column CancellationPolicy
+		dataType: string
+		lineageTag: ed194c63-2c63-5e99-b4a8-174522d97666
+		summarizeBy: none
+		sourceColumn: CancellationPolicy
+
+		annotation SummarizationSetBy = User
+
+	column ReviewScore
+		dataType: int64
+		formatString: 0
+		lineageTag: 71d79f0c-a878-5c0e-ac54-7a093137a12d
+		summarizeBy: none
+		sourceColumn: ReviewScore
+
+		annotation SummarizationSetBy = User
+
+	column LeadDays
+		dataType: int64
+		formatString: 0
+		lineageTag: 84c66730-6c19-5433-bccc-ac345766cee0
+		summarizeBy: none
+		sourceColumn: LeadDays
+
+		annotation SummarizationSetBy = User
+
+	column LeadTimeBand
+		dataType: string
+		lineageTag: 01f9fb85-3a88-5b51-bc4e-56a5f964d3e5
+		summarizeBy: none
+		sourceColumn: LeadTimeBand
+		sortByColumn: LeadTimeSort
+
+		annotation SummarizationSetBy = User
+
+	column LeadTimeSort
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 062d3d0d-4728-5edd-9b4b-b9a39d114131
+		summarizeBy: none
+		sourceColumn: LeadTimeSort
+
+		annotation SummarizationSetBy = User
+
+	partition Bookings = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(File.Contents(SourceFile), null, true),
+				    Sheet = Source{[Item="Bookings",Kind="Sheet"]}[Data],
+				    #"Promoted Headers" = Table.PromoteHeaders(Sheet, [PromoteAllScalars=true]),
+				    #"Changed Types" = Table.TransformColumnTypes(#"Promoted Headers", {{"BookingID", type text}, {"BookingDate", type date}, {"TravelDate", type date}, {"CustomerID", type text}, {"Status", type text}, {"PaymentMethod", type text}, {"SalesChannel", type text}, {"CancellationPolicy", type text}, {"ReviewScore", Int64.Type}}),
+				    #"Removed Duplicate Bookings" = Table.Distinct(#"Changed Types", {"BookingID"}),
+				    #"Trimmed and Cased Status" = Table.TransformColumns(#"Removed Duplicate Bookings", {{"Status", each Text.Proper(Text.Trim(_)), type text}}),
+				    #"Unified Cancelled Spelling" = Table.ReplaceValue(#"Trimmed and Cased Status", "Canceled", "Cancelled", Replacer.ReplaceText, {"Status"}),
+				    #"Replaced Missing Payment" = Table.ReplaceValue(#"Unified Cancelled Spelling", null, "Unknown", Replacer.ReplaceValue, {"PaymentMethod"}),
+				    #"Cleared Invalid Travel Dates" = Table.ReplaceValue(#"Replaced Missing Payment", each [TravelDate], each if [TravelDate] < [BookingDate] then null else [TravelDate], Replacer.ReplaceValue, {"TravelDate"}),
+				    #"Restored Date Type" = Table.TransformColumnTypes(#"Cleared Invalid Travel Dates", {{"TravelDate", type date}}),
+				    #"Added LeadDays" = Table.AddColumn(#"Restored Date Type", "LeadDays", each if [TravelDate] = null then null else Duration.Days([TravelDate] - [BookingDate]), Int64.Type),
+				    #"Added LeadTimeBand" = Table.AddColumn(#"Added LeadDays", "LeadTimeBand", each if [LeadDays] = null then "Unknown" else if [LeadDays] <= 7 then "1-7 days" else if [LeadDays] <= 30 then "8-30 days" else if [LeadDays] <= 60 then "31-60 days" else "61-90 days", type text),
+				    #"Added LeadTimeSort" = Table.AddColumn(#"Added LeadTimeBand", "LeadTimeSort", each if [LeadDays] = null then 5 else if [LeadDays] <= 7 then 1 else if [LeadDays] <= 30 then 2 else if [LeadDays] <= 60 then 3 else 4, Int64.Type)
+				in
+				    #"Added LeadTimeSort"
+
+	annotation PBI_ResultType = Table
+

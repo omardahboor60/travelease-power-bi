@@ -1,0 +1,86 @@
+/// One row per TravelEase product. Names and prices follow the Wix site; cost, allotment and stars are assumptions.
+table Products
+	lineageTag: 1d323e3f-8ea2-5da3-8a36-1d1904d240f6
+
+	column ProductID
+		dataType: string
+		isKey
+		lineageTag: ab17bdfd-bec4-5c5f-9a16-7d9b62ea3478
+		summarizeBy: none
+		sourceColumn: ProductID
+
+		annotation SummarizationSetBy = User
+
+	column ProductName
+		dataType: string
+		lineageTag: 2e17f2f0-183b-5c0d-80cc-40d759dd8c7a
+		summarizeBy: none
+		sourceColumn: ProductName
+
+		annotation SummarizationSetBy = User
+
+	column Category
+		dataType: string
+		lineageTag: 977c90bb-0998-58c9-aa68-5f5a96dab046
+		summarizeBy: none
+		sourceColumn: Category
+
+		annotation SummarizationSetBy = User
+
+	column Destination
+		dataType: string
+		lineageTag: ccea1849-4133-5202-b8f8-d22b9c72ab6b
+		summarizeBy: none
+		sourceColumn: Destination
+
+		annotation SummarizationSetBy = User
+
+	column UnitPrice
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 65669020-3163-5145-b73b-821efadd89fd
+		summarizeBy: none
+		sourceColumn: UnitPrice
+
+		annotation SummarizationSetBy = User
+
+	column UnitCost
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 44846cf1-1c26-59a5-9d2b-7de068da2671
+		summarizeBy: none
+		sourceColumn: UnitCost
+
+		annotation SummarizationSetBy = User
+
+	column DailyAllotment
+		dataType: int64
+		formatString: 0
+		lineageTag: 861fc789-a05d-58aa-9d43-aaa8e85c472c
+		summarizeBy: none
+		sourceColumn: DailyAllotment
+
+		annotation SummarizationSetBy = User
+
+	column StarRating
+		dataType: string
+		lineageTag: eccf257b-a7ab-51a2-a185-cbd32a7d4ffe
+		summarizeBy: none
+		sourceColumn: StarRating
+
+		annotation SummarizationSetBy = User
+
+	partition Products = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(File.Contents(SourceFile), null, true),
+				    Sheet = Source{[Item="Products",Kind="Sheet"]}[Data],
+				    #"Promoted Headers" = Table.PromoteHeaders(Sheet, [PromoteAllScalars=true]),
+				    #"Changed Types" = Table.TransformColumnTypes(#"Promoted Headers", {{"ProductID", type text}, {"ProductName", type text}, {"Category", type text}, {"Destination", type text}, {"UnitPrice", type number}, {"UnitCost", type number}, {"DailyAllotment", Int64.Type}, {"StarRating", type text}}),
+				    #"Standardized Category" = Table.TransformColumns(#"Changed Types", {{"Category", each Text.Proper(Text.Combine(List.Select(Text.Split(Text.Trim(_), " "), each _ <> ""), " ")), type text}})
+				in
+				    #"Standardized Category"
+
+	annotation PBI_ResultType = Table
+
